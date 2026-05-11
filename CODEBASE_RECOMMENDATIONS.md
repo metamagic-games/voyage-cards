@@ -2,6 +2,8 @@
 
 This document outlines recommended best practices for setting up the **voyage-cards** project from scratch.
 
+> **Status**: aspirational roadmap, not a description of current state. The scaffold (Vite + React + TS + Vitest + ESLint/Prettier/Husky) is in place; the architectural pieces below (Zustand, Tailwind/CSS Modules, Framer Motion, Playwright, GitHub Actions, the full `src/{components,hooks,services,store,types,constants,assets}` tree, `tests/`, `docs/`) are **not yet implemented**. Treat sections 1–3 as targets; sections 4–10 as guidance for when those pieces land.
+
 ---
 
 ## 1. Project Structure
@@ -69,37 +71,39 @@ voyage-cards/
 
 ### Core Technologies
 
-| Category | Recommendation | Rationale |
-|----------|---------------|-----------|
-| **Framework** | React 18+ | Component-based architecture ideal for card games |
-| **Language** | TypeScript | Type safety for complex game logic |
-| **Build Tool** | Vite | Fast development experience, excellent DX |
-| **State Management** | Zustand | Lightweight, simple API for game state |
-| **Styling** | Tailwind CSS or CSS Modules | Utility-first or scoped styles |
-| **Animation** | Framer Motion | Smooth card animations |
+| Category             | Recommendation              | Rationale                                         |
+| -------------------- | --------------------------- | ------------------------------------------------- |
+| **Framework**        | React 18+                   | Component-based architecture ideal for card games |
+| **Language**         | TypeScript                  | Type safety for complex game logic                |
+| **Build Tool**       | Vite                        | Fast development experience, excellent DX         |
+| **State Management** | Zustand                     | Lightweight, simple API for game state            |
+| **Styling**          | Tailwind CSS or CSS Modules | Utility-first or scoped styles                    |
+| **Animation**        | Framer Motion               | Smooth card animations                            |
 
 ### Testing
 
-| Tool | Purpose |
-|------|---------|
-| Vitest | Unit & integration testing |
-| React Testing Library | Component testing |
-| Playwright | E2E testing |
+| Tool                  | Purpose                    |
+| --------------------- | -------------------------- |
+| Vitest                | Unit & integration testing |
+| React Testing Library | Component testing          |
+| Playwright            | E2E testing                |
 
 ### Code Quality
 
-| Tool | Purpose |
-|------|---------|
-| ESLint | Code linting |
-| Prettier | Code formatting |
-| Husky | Git hooks |
+| Tool        | Purpose           |
+| ----------- | ----------------- |
+| ESLint      | Code linting      |
+| Prettier    | Code formatting   |
+| Husky       | Git hooks         |
 | lint-staged | Pre-commit checks |
 
 ---
 
 ## 3. Essential Configuration Files
 
-### `.gitignore`
+> **These three files already exist** in the repo. The canonical versions are at [`./.gitignore`](./.gitignore), [`./tsconfig.json`](./tsconfig.json), and [`./.eslintrc.cjs`](./.eslintrc.cjs). The snippets below are kept as a starting-point reference; the live files have since been extended (additional path aliases `@store/*` and `@constants/*`, extra ESLint rules including `no-console` and explicit plugin declarations, broader `.gitignore` coverage). Always edit the real files — do not copy these snippets verbatim.
+
+### `.gitignore` (reference)
 
 ```gitignore
 # Dependencies
@@ -135,7 +139,7 @@ yarn-debug.log*
 yarn-error.log*
 ```
 
-### `tsconfig.json`
+### `tsconfig.json` (reference)
 
 ```json
 {
@@ -170,7 +174,7 @@ yarn-error.log*
 }
 ```
 
-### `.eslintrc.cjs`
+### `.eslintrc.cjs` (reference)
 
 ```javascript
 module.exports = {
@@ -181,7 +185,7 @@ module.exports = {
     'plugin:@typescript-eslint/recommended',
     'plugin:react-hooks/recommended',
     'plugin:react/recommended',
-    'prettier'
+    'prettier',
   ],
   ignorePatterns: ['dist', '.eslintrc.cjs'],
   parser: '@typescript-eslint/parser',
@@ -189,17 +193,17 @@ module.exports = {
   rules: {
     'react-refresh/only-export-components': [
       'warn',
-      { allowConstantExport: true }
+      { allowConstantExport: true },
     ],
     'react/react-in-jsx-scope': 'off',
-    '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }]
+    '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
   },
   settings: {
     react: {
-      version: 'detect'
-    }
-  }
-}
+      version: 'detect',
+    },
+  },
+};
 ```
 
 ---
@@ -210,7 +214,20 @@ module.exports = {
 
 ```typescript
 export type CardSuit = 'hearts' | 'diamonds' | 'clubs' | 'spades';
-export type CardRank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K';
+export type CardRank =
+  | 'A'
+  | '2'
+  | '3'
+  | '4'
+  | '5'
+  | '6'
+  | '7'
+  | '8'
+  | '9'
+  | '10'
+  | 'J'
+  | 'Q'
+  | 'K';
 
 export interface Card {
   id: string;
@@ -294,10 +311,12 @@ export const useGameStore = create<GameStore>()(
 
         endGame: () => set({ phase: 'ended' }),
 
-        nextTurn: () => set((state) => ({
-          currentPlayerIndex: (state.currentPlayerIndex + 1) % state.players.length,
-          turn: state.turn + 1,
-        })),
+        nextTurn: () =>
+          set((state) => ({
+            currentPlayerIndex:
+              (state.currentPlayerIndex + 1) % state.players.length,
+            turn: state.turn + 1,
+          })),
 
         drawCard: (playerId) => {
           // Implementation
@@ -337,7 +356,9 @@ describe('shuffle', () => {
     const deck = createDeck();
     const shuffled = shuffle(deck);
     const sortedOriginal = [...deck].sort((a, b) => a.id.localeCompare(b.id));
-    const sortedShuffled = [...shuffled].sort((a, b) => a.id.localeCompare(b.id));
+    const sortedShuffled = [...shuffled].sort((a, b) =>
+      a.id.localeCompare(b.id)
+    );
     expect(sortedShuffled).toEqual(sortedOriginal);
   });
 
@@ -345,7 +366,11 @@ describe('shuffle', () => {
     const deck = createDeck();
     const results = new Set<string>();
     for (let i = 0; i < 10; i++) {
-      results.add(shuffle(deck).map(c => c.id).join(','));
+      results.add(
+        shuffle(deck)
+          .map((c) => c.id)
+          .join(',')
+      );
     }
     expect(results.size).toBeGreaterThan(1);
   });
@@ -458,16 +483,19 @@ jobs:
 ## 8. Performance Considerations
 
 ### Card Rendering
+
 - Use `React.memo` for Card components to prevent unnecessary re-renders
 - Implement virtual scrolling for large card collections
 - Use CSS transforms for animations (GPU-accelerated)
 
 ### State Updates
+
 - Batch related state updates
 - Use selectors to minimize re-renders
 - Consider immer for immutable updates
 
 ### Asset Loading
+
 - Lazy load card images
 - Use sprite sheets for card faces
 - Implement preloading for critical assets
@@ -487,6 +515,7 @@ jobs:
 ## 10. Security Considerations
 
 For multiplayer games:
+
 - Validate all game actions server-side
 - Never trust client state for critical game logic
 - Use secure WebSocket connections
